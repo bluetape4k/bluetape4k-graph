@@ -11,6 +11,10 @@ EXAMPLES_WORKFLOW = ROOT / ".github/workflows/examples.yml"
 TESTCONTAINERS_CONTRACT_WORKFLOW = (
     ROOT / ".github/workflows/testcontainers-contract.yml"
 )
+CODEQL_WORKFLOW = ROOT / ".github/workflows/codeql.yml"
+GRAPH_CORE_CONSUMER_SMOKE = (
+    ROOT / "scripts/publication/graph_core_consumer_compile_smoke.rb"
+)
 SETTINGS = ROOT / "settings.gradle.kts"
 BRANCH_GOVERNANCE_WORKFLOW = ROOT / ".github/workflows/branch-governance.yml"
 RELEASE_WORKFLOW = ROOT / ".github/workflows/release.yml"
@@ -41,6 +45,10 @@ class CiRoutingPolicyTest(unittest.TestCase):
         cls.benchmark = BENCHMARK_WORKFLOW.read_text(encoding="utf-8")
         cls.examples = EXAMPLES_WORKFLOW.read_text(encoding="utf-8")
         cls.testcontainers_contract = TESTCONTAINERS_CONTRACT_WORKFLOW.read_text(
+            encoding="utf-8"
+        )
+        cls.codeql = CODEQL_WORKFLOW.read_text(encoding="utf-8")
+        cls.graph_core_consumer_smoke = GRAPH_CORE_CONSUMER_SMOKE.read_text(
             encoding="utf-8"
         )
         cls.settings = SETTINGS.read_text(encoding="utf-8")
@@ -136,6 +144,22 @@ class CiRoutingPolicyTest(unittest.TestCase):
             '[[ "${ref}" == "${BLUETAPE4K_DEPENDENCIES_CATALOG_REF}" ]]',
             self.testcontainers_contract,
         )
+
+    def test_codeql_uses_the_resolved_catalog_kotlin_version(self) -> None:
+        self.assertIn("kotlin_version=", self.codeql)
+        self.assertIn('test -n "$kotlin_version"', self.codeql)
+        self.assertNotIn("2.4.10", self.codeql)
+
+    def test_graph_core_consumer_smoke_uses_the_catalog_kotlin_version(self) -> None:
+        self.assertIn(
+            'require_relative "catalog_version"',
+            self.graph_core_consumer_smoke,
+        )
+        self.assertRegex(
+            self.graph_core_consumer_smoke,
+            r'kotlin\("jvm"\) version "#\{kotlin_version\}"',
+        )
+        self.assertNotIn('version "2.4.10"', self.graph_core_consumer_smoke)
 
 
 if __name__ == "__main__":
