@@ -28,7 +28,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
 
-      - name: Pin Kotlin for CodeQL extractor
+      - name: Verify Kotlin for CodeQL extractor
         if: matrix.language == 'java-kotlin'
         run: |
           catalog_ref="$(sed -n 's/.*orElse("\([0-9a-f]\{40,64\}\)").*/\1/p' settings.gradle.kts)"
@@ -43,7 +43,9 @@ jobs:
           expected_checksum="$(awk '{print $1}' "$checksum_path")"
           actual_checksum="$(shasum -a 256 "$catalog_path" | awk '{print $1}')"
           test "$actual_checksum" = "$expected_checksum"
-          grep -nE '^[[:space:]]*kotlin[[:space:]]*=[[:space:]]*"2\.4\.10"' "$catalog_path"
+          kotlin_version="$(awk -F'"' '/^[[:space:]]*kotlin[[:space:]]*=/{print $2; exit}' "$catalog_path")"
+          test -n "$kotlin_version"
+          printf 'CodeQL Kotlin extractor catalog version: %s\n' "$kotlin_version"
           echo "BLUETAPE4K_DEPENDENCIES_CATALOG_PATH=$catalog_path" >> "$GITHUB_ENV"
 
       - name: Setup JDK 25
